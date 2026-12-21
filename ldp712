@@ -1,72 +1,150 @@
 
--- BLOX FRUITS MINI PRO
-local P = game:GetService("Players")
+--================================
+-- MINI PRO V2 - MOBILE EDITION
+--================================
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+local oldGui = game:GetService("CoreGui"):FindFirstChild("MiniPro")
+if oldGui then oldGui:Destroy() end
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "MiniPro"
+gui.ResetOnSpawn = false
 gui.Parent = game:GetService("CoreGui")
 
-local f = Instance.new("Frame",gui)
-f.Size = UDim2.fromOffset(230,190)
-f.Position = UDim2.new(.5,-115,.5,-95)
-f.BackgroundColor3 = Color3.fromRGB(8,18,28)
-f.Active = true
-f.Draggable = true
-Instance.new("UICorner",f).CornerRadius = UDim.new(0,12)
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0, 290, 0, 370)
+main.Position = UDim2.new(0.5, -145, 0.5, -185)
+main.BackgroundColor3 = Color3.fromRGB(12,12,16)
+main.BorderSizePixel = 0
 
-local s = Instance.new("UIStroke",f)
-s.Color = Color3.fromRGB(0,255,190)
+Instance.new("UICorner",main).CornerRadius = UDim.new(0,12)
 
-local function label(t,y)
- local l=Instance.new("TextLabel",f)
- l.Size=UDim2.new(1,0,0,35)
- l.Position=UDim2.fromOffset(0,y)
- l.BackgroundTransparency=1
- l.Text=t
- l.TextColor3=Color3.fromRGB(0,255,190)
- l.Font=Enum.Font.GothamBold
- l.TextSize=16
-end
+local stroke = Instance.new("UIStroke",main)
+stroke.Color = Color3.fromRGB(0,255,150)
+stroke.Thickness = 1.5
 
-local function btn(t,y)
- local b=Instance.new("TextButton",f)
- b.Size=UDim2.new(.85,0,0,35)
- b.Position=UDim2.new(.075,0,0,y)
- b.BackgroundColor3=Color3.fromRGB(15,40,45)
- b.TextColor3=Color3.fromRGB(0,255,190)
- b.Text=t.." : OFF"
- b.Font=Enum.Font.GothamBold
- b.TextSize=13
- local on=false
- b.MouseButton1Click:Connect(function()
-  on=not on
-  b.Text=t..(on and " : ON" or " : OFF")
- end)
-end
+local title = Instance.new("TextLabel",main)
+title.Size = UDim2.new(1,0,0,45)
+title.BackgroundColor3 = Color3.fromRGB(20,20,27)
+title.Text = "MINI PRO V2"
+title.TextColor3 = Color3.fromRGB(0,255,150)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 19
+Instance.new("UICorner",title).CornerRadius = UDim.new(0,10)
 
-label("BLOX FRUITS MINI PRO",5)
-btn("AUTO FARM",45)
-btn("AUTO QUEST",85)
+-- DRAG MOBILE
+local dragging = false
+local dragStart, startPos
 
-local box=Instance.new("TextBox",f)
-box.Size=UDim2.new(.85,0,0,32)
-box.Position=UDim2.new(.075,0,0,125)
-box.PlaceholderText="Target Level 1-2800"
-box.Text=""
-box.TextSize=13
-box.BackgroundColor3=Color3.fromRGB(15,40,45)
-box.TextColor3=Color3.new(1,1,1)
-
-box.FocusLost:Connect(function()
- local n=tonumber(box.Text)
- if not n or n<1 or n>2800 or n%1~=0 then
-  box.Text=""
- end
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = main.Position
+    end
 end)
 
-local x=Instance.new("TextButton",f)
-x.Size=UDim2.fromOffset(25,25)
-x.Position=UDim2.new(1,-28,0,3)
-x.Text="X"
-x.MouseButton1Click:Connect(function()
- gui:Destroy()
+UIS.InputChanged:Connect(function(input)
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
+        local delta = input.Position - dragStart
+        main.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
 end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+local function label(text,y)
+    local l = Instance.new("TextLabel",main)
+    l.Position = UDim2.new(0,12,0,y)
+    l.Size = UDim2.new(1,-24,0,25)
+    l.BackgroundTransparency = 1
+    l.Text = text
+    l.TextColor3 = Color3.fromRGB(0,255,150)
+    l.Font = Enum.Font.GothamBold
+    l.TextSize = 13
+    l.TextXAlignment = Enum.TextXAlignment.Left
+    return l
+end
+
+local function button(text,y)
+    local b = Instance.new("TextButton",main)
+    b.Position = UDim2.new(0,12,0,y)
+    b.Size = UDim2.new(1,-24,0,36)
+    b.BackgroundColor3 = Color3.fromRGB(25,35,40)
+    b.Text = text.." : OFF"
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 13
+    Instance.new("UICorner",b).CornerRadius = UDim.new(0,7)
+
+    local enabled = false
+
+    b.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        b.Text = text.." : "..(enabled and "ON" or "OFF")
+        b.BackgroundColor3 = enabled
+            and Color3.fromRGB(0,110,75)
+            or Color3.fromRGB(25,35,40)
+    end)
+
+    return b
+end
+
+label("FARM SETTINGS",53)
+
+local farm = button("AUTO FARM LEVEL",82)
+local quest = button("AUTO QUEST",124)
+local stack = button("AUTO MOB STACK",166)
+local travel = button("AUTO TRAVEL",208)
+
+label("TARGET LEVEL (1 - 2800)",250)
+
+local input = Instance.new("TextBox",main)
+input.Position = UDim2.new(0,12,0,278)
+input.Size = UDim2.new(1,-24,0,35)
+input.BackgroundColor3 = Color3.fromRGB(25,35,40)
+input.TextColor3 = Color3.new(1,1,1)
+input.PlaceholderText = "Nhập level muốn dừng"
+input.PlaceholderColor3 = Color3.fromRGB(150,150,150)
+input.Text = "2800"
+input.Font = Enum.Font.Gotham
+input.TextSize = 14
+input.ClearTextOnFocus = false
+Instance.new("UICorner",input).CornerRadius = UDim.new(0,7)
+
+local status = label("STATUS: UI READY",321)
+status.TextColor3 = Color3.fromRGB(0,255,150)
+
+local close = Instance.new("TextButton",main)
+close.Position = UDim2.new(1,-35,0,5)
+close.Size = UDim2.new(0,30,0,30)
+close.BackgroundColor3 = Color3.fromRGB(150,35,35)
+close.Text = "X"
+close.TextColor3 = Color3.new(1,1,1)
+close.Font = Enum.Font.GothamBold
+close.TextSize = 15
+Instance.new("UICorner",close).CornerRadius = UDim.new(0,7)
+
+close.MouseButton1Click:Connect(function()
+    gui:Destroy()
+end)
+
+print("MINI PRO V2 LOADED")

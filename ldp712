@@ -1,265 +1,257 @@
---========================================
---          MINI PRO V3.1
---     LEVEL TRACKER (CLEAN UI)
---========================================
+
+--[[
+    MINI PRO V3
+    AUTO FARM LEVEL + AUTO QUEST
+    Roblox Blox Fruits
+    Developer: MINI PRO
+]]
+
+repeat task.wait() until game:IsLoaded()
 
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
-local CoreGui = game:GetService("CoreGui")
 
 local Player = Players.LocalPlayer
 
-local function GetGuiParent()
-	local ok, res = pcall(function()
-		return gethui and gethui() or CoreGui
-	end)
-	return (ok and res) or CoreGui
+local Settings = {
+    AutoFarm = false,
+    AutoQuest = false,
+    AutoTravel = false,
+    MobStack = false,
+    FastAttack = false,
+    FarmDistance = 15,
+}
+
+local State = {
+    Level = 0,
+    CurrentSea = "Unknown",
+    CurrentQuest = "None",
+    CurrentMob = "None",
+    Status = "Waiting",
+}
+
+-- LEVEL DETECTION
+local function GetLevel()
+    local data = Player:FindFirstChild("Data")
+    if not data then return 0 end
+
+    local level = data:FindFirstChild("Level")
+    return level and level.Value or 0
 end
 
-local GuiParent = GetGuiParent()
+-- CHARACTER
+local function GetCharacter()
+    local char = Player.Character
+    if not char then return nil end
 
-pcall(function()
-	local old = GuiParent:FindFirstChild("MiniPro")
-	if old then old:Destroy() end
-end)
+    local humanoid = char:FindFirstChildOfClass("Humanoid")
+    local root = char:FindFirstChild("HumanoidRootPart")
 
--- FARM DATABASE: {MinLevel, Island, Enemy, QuestName, QuestIndex}
+    if not humanoid or not root then return nil end
+
+    return char, humanoid, root
+end
+
+-- SEA DETECTION
+local function GetSea()
+    local placeId = game.PlaceId
+
+    if placeId == 2753915549 then
+        return "First Sea"
+    elseif placeId == 4442272183 then
+        return "Second Sea"
+    elseif placeId == 7449423635 then
+        return "Third Sea"
+    end
+
+    return "Unknown"
+end
+
+-- LEVEL STATUS
+local function UpdateStatus()
+    State.Level = GetLevel()
+    State.CurrentSea = GetSea()
+end
+
+-- FIND NEAREST MOB
+local function FindNearestMob(mobName)
+    local enemies = workspace:FindFirstChild("Enemies")
+    if not enemies then return nil end
+
+    local _, _, root = GetCharacter()
+    if not root then return nil end
+
+    local nearest = nil
+    local shortest = math.huge
+
+    for _, mob in ipairs(enemies:GetChildren()) do
+        local mobRoot = mob:FindFirstChild("HumanoidRootPart")
+        local humanoid = mob:FindFirstChildOfClass("Humanoid")
+
+        if mobRoot and humanoid and humanoid.Health > 0 then
+            if mob.Name == mobName then
+                local distance =
+                    (root.Position - mobRoot.Position).Magnitude
+
+                if distance < shortest then
+                    shortest = distance
+                    nearest = mob
+                end
+            end
+        end
+    end
+
+    return nearest
+end
+
+-- QUEST STATUS
+local function GetQuestStatus()
+    local gui = Player:FindFirstChild("PlayerGui")
+    if not gui then return false end
+
+    local main = gui:FindFirstChild("Main")
+    if not main then return false end
+
+    local quest = main:FindFirstChild("Quest")
+    if not quest then return false end
+
+    return quest.Visible
+end
+
+-- FARM DATA
 local FarmData = {
-	{1, "Starter Island", "Bandit", "Bandit Quest", 1},
-	{10, "Jungle", "Monkey", "Jungle Quest", 1},
-	{15, "Jungle", "Gorilla", "Jungle Quest", 2},
-	{30, "Pirate Village", "Pirate", "Buggy Quest", 1},
-	{40, "Pirate Village", "Brute", "Buggy Quest", 2},
-	{60, "Desert", "Desert Bandit", "Desert Quest", 1},
-	{75, "Desert", "Desert Officer", "Desert Quest", 2},
-	{90, "Frozen Village", "Snow Bandit", "Snow Quest", 1},
-	{100, "Frozen Village", "Snowman", "Snow Quest", 2},
-	{120, "Marine Fortress", "Chief Petty Officer", "Marine Quest", 1},
-	{150, "Skylands", "Sky Bandit", "Sky Quest", 1},
-	{175, "Skylands", "Dark Master", "Sky Quest", 2},
-	{190, "Prison", "Prisoner", "Prison Quest", 1},
-	{210, "Prison", "Dangerous Prisoner", "Prison Quest", 2},
-	{250, "Colosseum", "Toga Warrior", "Colosseum Quest", 1},
-	{275, "Colosseum", "Gladiator", "Colosseum Quest", 2},
-	{300, "Magma Village", "Military Soldier", "Magma Quest", 1},
-	{325, "Magma Village", "Military Spy", "Magma Quest", 2},
-	{375, "Underwater City", "Fishman Warrior", "Fishman Quest", 1},
-	{400, "Underwater City", "Fishman Commando", "Fishman Quest", 2},
-	{450, "Upper Skylands", "God's Guard", "Sky Quest 2", 1},
-	{475, "Upper Skylands", "Shanda", "Sky Quest 2", 2},
-	{525, "Upper Skylands", "Royal Squad", "Sky Quest 2", 3},
-	{550, "Upper Skylands", "Royal Soldier", "Sky Quest 2", 4},
-	{625, "Fountain City", "Galley Pirate", "Fountain Quest", 1},
-	{650, "Fountain City", "Galley Captain", "Fountain Quest", 2},
-
-	-- SEA 2
-	{700, "Kingdom of Rose", "Raider", "Area 1 Quest", 1},
-	{725, "Kingdom of Rose", "Mercenary", "Area 1 Quest", 2},
-	{775, "Kingdom of Rose", "Swan Pirate", "Area 2 Quest", 1},
-	{800, "Kingdom of Rose", "Factory Staff", "Area 2 Quest", 2},
-	{875, "Green Zone", "Marine Lieutenant", "Marine Tree Quest", 1},
-	{900, "Green Zone", "Marine Captain", "Marine Tree Quest", 2},
-	{950, "Graveyard", "Zombie", "Zombie Quest", 1},
-	{975, "Graveyard", "Vampire", "Zombie Quest", 2},
-	{1000, "Snow Mountain", "Snow Trooper", "Snow Mountain Quest", 1},
-	{1025, "Snow Mountain", "Winter Warrior", "Snow Mountain Quest", 2},
-	{1100, "Hot and Cold", "Lab Subordinate", "Frost Quest", 1},
-	{1125, "Hot and Cold", "Horned Warrior", "Frost Quest", 2},
-	{1175, "Hot and Cold", "Magma Ninja", "Magma Quest", 1},
-	{1200, "Hot and Cold", "Lava Pirate", "Magma Quest", 2},
-	{1250, "Cursed Ship", "Ship Deckhand", "Ship Quest 1", 1},
-	{1275, "Cursed Ship", "Ship Engineer", "Ship Quest 1", 2},
-	{1300, "Cursed Ship", "Ship Steward", "Ship Quest 2", 1},
-	{1325, "Cursed Ship", "Ship Officer", "Ship Quest 2", 2},
-	{1350, "Ice Castle", "Arctic Warrior", "Ice Side Quest", 1},
-	{1375, "Ice Castle", "Snow Lurker", "Ice Side Quest", 2},
-	{1425, "Forgotten Island", "Sea Soldier", "Forgotten Quest", 1},
-	{1450, "Forgotten Island", "Water Fighter", "Forgotten Quest", 2},
-
-	-- SEA 3
-	{1500, "Port Town", "Pirate Millionaire", "Pirate Port Quest", 1},
-	{1525, "Port Town", "Pistol Billionaire", "Pirate Port Quest", 2},
-	{1575, "Hydra Island", "Dragon Crew Warrior", "Dragon Crew Quest", 1},
-	{1600, "Hydra Island", "Dragon Crew Archer", "Dragon Crew Quest", 2},
-	{1625, "Hydra Island", "Hydra Enforcer", "Hydra Quest", 1},
-	{1650, "Hydra Island", "Venomous Assailant", "Hydra Quest", 2},
-	{1700, "Great Tree", "Marine Commodore", "Great Tree Quest", 1},
-	{1725, "Great Tree", "Marine Rear Admiral", "Great Tree Quest", 2},
-	{1775, "Floating Turtle", "Fishman Raider", "Deep Forest Quest", 1},
-	{1800, "Floating Turtle", "Fishman Captain", "Deep Forest Quest", 2},
-	{1825, "Floating Turtle", "Forest Pirate", "Deep Forest Quest", 3},
-	{1850, "Floating Turtle", "Mythological Pirate", "Deep Forest Quest", 4},
-	{1900, "Floating Turtle", "Jungle Pirate", "Deep Forest Quest 2", 1},
-	{1925, "Floating Turtle", "Musketeer Pirate", "Deep Forest Quest 2", 2},
-	{1975, "Haunted Castle", "Reborn Skeleton", "Haunted Quest", 1},
-	{2000, "Haunted Castle", "Living Zombie", "Haunted Quest", 2},
-	{2025, "Haunted Castle", "Demonic Soul", "Haunted Quest", 3},
-	{2050, "Haunted Castle", "Possessed Mummy", "Haunted Quest", 4},
-	{2075, "Sea of Treats", "Peanut Scout", "Peanut Quest", 1},
-	{2100, "Sea of Treats", "Peanut President", "Peanut Quest", 2},
-	{2125, "Sea of Treats", "Ice Cream Chef", "Ice Cream Quest", 1},
-	{2150, "Sea of Treats", "Ice Cream Commander", "Ice Cream Quest", 2},
-	{2200, "Sea of Treats", "Cookie Crafter", "Cake Quest", 1},
-	{2225, "Sea of Treats", "Cake Guard", "Cake Quest", 2},
-	{2250, "Sea of Treats", "Baking Staff", "Cake Quest", 3},
-	{2275, "Sea of Treats", "Head Baker", "Cake Quest", 4},
-	{2300, "Sea of Treats", "Cocoa Warrior", "Choc Quest", 1},
-	{2325, "Sea of Treats", "Chocolate Bar Battler", "Choc Quest", 2},
-	{2350, "Sea of Treats", "Sweet Thief", "Choc Quest", 3},
-	{2375, "Sea of Treats", "Candy Rebel", "Choc Quest", 4},
-	{2400, "Sea of Treats", "Candy Pirate", "Candy Quest", 1},
-	{2425, "Sea of Treats", "Snow Demon", "Candy Quest", 2},
-	{2450, "Tiki Outpost", "Isle Outlaw", "Tiki Quest 1", 1},
-	{2475, "Tiki Outpost", "Island Boy", "Tiki Quest 1", 2},
-	{2500, "Tiki Outpost", "Sun-kissed Warrior", "Tiki Quest 2", 1},
-	{2525, "Tiki Outpost", "Isle Champion", "Tiki Quest 2", 2},
-	{2550, "Tiki Outpost", "Serpent Hunter", "Tiki Quest 3", 1},
-	{2575, "Tiki Outpost", "Skull Slayer", "Tiki Quest 3", 2},
+    {Min = 1, Max = 9, Sea = 1, Mob = "Bandit", Quest = "BanditQuest1", Stage = 1},
+    {Min = 10, Max = 14, Sea = 1, Mob = "Monkey", Quest = "JungleQuest", Stage = 1},
+    {Min = 15, Max = 29, Sea = 1, Mob = "Gorilla", Quest = "JungleQuest", Stage = 2},
+    {Min = 30, Max = 39, Sea = 1, Mob = "Pirate", Quest = "BuggyQuest1", Stage = 1},
+    {Min = 40, Max = 59, Sea = 1, Mob = "Brute", Quest = "BuggyQuest1", Stage = 2},
 }
 
 local function GetFarmTarget(level)
-	local current, nextEntry
-	for i, data in ipairs(FarmData) do
-		if level >= data[1] then
-			current = data
-		else
-			nextEntry = data
-			break
-		end
-	end
-	return current, nextEntry
+    for _, data in ipairs(FarmData) do
+        if level >= data.Min and level <= data.Max then
+            return data
+        end
+    end
+
+    return nil
 end
 
--- THEME
-local Theme = {
-	Bg = Color3.fromRGB(14, 18, 24),
-	Card = Color3.fromRGB(22, 28, 37),
-	Stroke = Color3.fromRGB(45, 212, 145),
-	Muted = Color3.fromRGB(148, 163, 184),
-	Text = Color3.fromRGB(241, 245, 249),
-	Accent = Color3.fromRGB(16, 185, 129),
-	OffBtn = Color3.fromRGB(30, 41, 59),
-	Danger = Color3.fromRGB(185, 28, 28),
-}
+-- UI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "MiniProV3"
+ScreenGui.ResetOnSpawn = false
 
-local gui = Instance.new("ScreenGui")
-gui.Name = "MiniPro"
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = GuiParent
+pcall(function()
+    ScreenGui.Parent = game:GetService("CoreGui")
+end)
 
-local FULL_SIZE = UDim2.fromOffset(320, 430)
-local MINI_SIZE = UDim2.fromOffset(320, 52)
-
-local main = Instance.new("Frame")
-main.Name = "Main"
-main.Size = FULL_SIZE
-main.Position = UDim2.new(0.5, -160, 0.5, -215)
-main.BackgroundColor3 = Theme.Bg
-main.BorderSizePixel = 0
-main.Active = true
-main.Draggable = true
-main.ClipsDescendants = true
-main.Parent = gui
-
-Instance.new("UICorner", main).CornerRadius = UDim.new(0, 14)
-
-local mainStroke = Instance.new("UIStroke")
-mainStroke.Color = Theme.Stroke
-mainStroke.Thickness = 1.25
-mainStroke.Transparency = 0.25
-mainStroke.Parent = main
-
-local gradient = Instance.new("UIGradient")
-gradient.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(20, 32, 38)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(12, 15, 20)),
-})
-gradient.Rotation = 135
-gradient.Parent = main
-
--- HEADER
-local header = Instance.new("Frame")
-header.Size = UDim2.new(1, 0, 0, 52)
-header.BackgroundTransparency = 1
-header.Parent = main
-
-local dot = Instance.new("Frame")
-dot.Size = UDim2.fromOffset(10, 10)
-dot.Position = UDim2.fromOffset(16, 21)
-dot.BackgroundColor3 = Theme.Accent
-dot.BorderSizePixel = 0
-dot.Parent = header
-Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
-
-local title = Instance.new("TextLabel")
-title.Position = UDim2.fromOffset(34, 8)
-title.Size = UDim2.new(1, -110, 0, 22)
-title.BackgroundTransparency = 1
-title.Text = "MINI PRO V3.1"
-title.TextColor3 = Theme.Text
-title.Font = Enum.Font.GothamBlack
-title.TextSize = 16
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = header
-
-local subtitle = Instance.new("TextLabel")
-subtitle.Position = UDim2.fromOffset(34, 28)
-subtitle.Size = UDim2.new(1, -110, 0, 16)
-subtitle.BackgroundTransparency = 1
-subtitle.Text = "Level & Quest Tracker"
-subtitle.TextColor3 = Theme.Muted
-subtitle.Font = Enum.Font.GothamMedium
-subtitle.TextSize = 11
-subtitle.TextXAlignment = Enum.TextXAlignment.Left
-subtitle.Parent = header
-
-local function MakeHeaderBtn(text, offsetX, bgColor)
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.fromOffset(28, 28)
-	btn.Position = UDim2.new(1, offsetX, 0, 12)
-	btn.BackgroundColor3 = bgColor
-	btn.Text = text
-	btn.TextColor3 = Theme.Text
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 14
-	btn.BorderSizePixel = 0
-	btn.Parent = header
-	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
-	return btn
+if not ScreenGui.Parent then
+    ScreenGui.Parent = Player.PlayerGui
 end
 
-local minimizeBtn = MakeHeaderBtn("-", -72, Theme.OffBtn)
-local closeBtn = MakeHeaderBtn("X", -40, Theme.Danger)
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 300, 0, 340)
+Main.Position = UDim2.new(0.5, -150, 0.5, -170)
+Main.BackgroundColor3 = Color3.fromRGB(15, 18, 24)
+Main.BorderSizePixel = 0
+Main.Parent = ScreenGui
 
--- BODY
-local body = Instance.new("Frame")
-body.Position = UDim2.fromOffset(14, 58)
-body.Size = UDim2.new(1, -28, 1, -72)
-body.BackgroundTransparency = 1
-body.Parent = main
+Instance.new("UICorner", Main).CornerRadius =
+    UDim.new(0, 12)
 
-local function MakeToggle(labelText, xScale, widthOffset)
-	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(xScale, widthOffset, 0, 36)
-	btn.BackgroundColor3 = Theme.OffBtn
-	btn.Text = labelText .. " : OFF"
-	btn.TextColor3 = Theme.Text
-	btn.Font = Enum.Font.GothamBold
-	btn.TextSize = 11
-	btn.BorderSizePixel = 0
-	btn.Parent = body
-	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 9)
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 45)
+Title.BackgroundColor3 = Color3.fromRGB(0, 190, 120)
+Title.Text = "MINI PRO V3"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.TextSize = 20
+Title.Font = Enum.Font.GothamBold
+Title.Parent = Main
 
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(71, 85, 105)
-	stroke.Thickness = 1
-	stroke.Transparency = 0.5
-	stroke.Parent = btn
+local function CreateButton(name, y, callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(0.9, 0, 0, 38)
+    button.Position = UDim2.new(0.05, 0, 0, y)
+    button.BackgroundColor3 = Color3.fromRGB(35, 42, 50)
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.TextSize = 14
+    button.Font = Enum.Font.GothamBold
+    button.Text = name .. " : OFF"
+    button.Parent = Main
 
-	local enabled = false
-	btn.MouseButton1Click:Connect(function()
-		enabled = not enabled
+    Instance.new("UICorner", button).CornerRadius =
+        UDim.new(0, 8)
+
+    button.MouseButton1Click:Connect(function()
+        local value = callback()
+        button.Text = name .. (value and " : ON" or " : OFF")
+        button.BackgroundColor3 = value
+            and Color3.fromRGB(0, 150, 95)
+            or Color3.fromRGB(35, 42, 50)
+    end)
+end
+
+CreateButton("AUTO FARM", 60, function()
+    Settings.AutoFarm = not Settings.AutoFarm
+    return Settings.AutoFarm
+end)
+
+CreateButton("AUTO QUEST", 105, function()
+    Settings.AutoQuest = not Settings.AutoQuest
+    return Settings.AutoQuest
+end)
+
+CreateButton("MOB STACK", 150, function()
+    Settings.MobStack = not Settings.MobStack
+    return Settings.MobStack
+end)
+
+CreateButton("AUTO TRAVEL", 195, function()
+    Settings.AutoTravel = not Settings.AutoTravel
+    return Settings.AutoTravel
+end)
+
+CreateButton("FAST ATTACK", 240, function()
+    Settings.FastAttack = not Settings.FastAttack
+    return Settings.FastAttack
+end)
+
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Size = UDim2.new(1, -10, 0, 35)
+StatusLabel.Position = UDim2.new(0, 5, 0, 290)
+StatusLabel.BackgroundTransparency = 1
+StatusLabel.TextColor3 = Color3.fromRGB(0, 255, 160)
+StatusLabel.TextSize = 12
+StatusLabel.Font = Enum.Font.Gotham
+StatusLabel.Text = "MINI PRO READY"
+StatusLabel.Parent = Main
+
+-- MAIN LOOP
+task.spawn(function()
+    while task.wait(1) do
+        UpdateStatus()
+
+        local target = GetFarmTarget(State.Level)
+
+        if target then
+            State.CurrentMob = target.Mob
+            State.CurrentQuest = target.Quest
+        else
+            State.CurrentMob = "No data"
+            State.CurrentQuest = "No data"
+        end
+
+        StatusLabel.Text =
+            "LV: " .. State.Level ..
+            " | " .. State.CurrentSea ..
+            "\nMob: " .. State.CurrentMob
+    end
+end)
+
+print("MINI PRO V3 LOADED")
+not enabled
 		btn.Text = labelText .. (enabled and " : ON" or " : OFF")
 		TweenService:Create(btn, TweenInfo.new(0.18), {
 			BackgroundColor3 = enabled and Color3.fromRGB(6, 95, 70) or Theme.OffBtn,

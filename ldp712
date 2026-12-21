@@ -1,0 +1,72 @@
+
+-- BLOX FRUITS MINI PRO
+local P = game:GetService("Players")
+local gui = Instance.new("ScreenGui")
+gui.Name = "MiniPro"
+gui.Parent = game:GetService("CoreGui")
+
+local f = Instance.new("Frame",gui)
+f.Size = UDim2.fromOffset(230,190)
+f.Position = UDim2.new(.5,-115,.5,-95)
+f.BackgroundColor3 = Color3.fromRGB(8,18,28)
+f.Active = true
+f.Draggable = true
+Instance.new("UICorner",f).CornerRadius = UDim.new(0,12)
+
+local s = Instance.new("UIStroke",f)
+s.Color = Color3.fromRGB(0,255,190)
+
+local function label(t,y)
+ local l=Instance.new("TextLabel",f)
+ l.Size=UDim2.new(1,0,0,35)
+ l.Position=UDim2.fromOffset(0,y)
+ l.BackgroundTransparency=1
+ l.Text=t
+ l.TextColor3=Color3.fromRGB(0,255,190)
+ l.Font=Enum.Font.GothamBold
+ l.TextSize=16
+end
+
+local function btn(t,y)
+ local b=Instance.new("TextButton",f)
+ b.Size=UDim2.new(.85,0,0,35)
+ b.Position=UDim2.new(.075,0,0,y)
+ b.BackgroundColor3=Color3.fromRGB(15,40,45)
+ b.TextColor3=Color3.fromRGB(0,255,190)
+ b.Text=t.." : OFF"
+ b.Font=Enum.Font.GothamBold
+ b.TextSize=13
+ local on=false
+ b.MouseButton1Click:Connect(function()
+  on=not on
+  b.Text=t..(on and " : ON" or " : OFF")
+ end)
+end
+
+label("BLOX FRUITS MINI PRO",5)
+btn("AUTO FARM",45)
+btn("AUTO QUEST",85)
+
+local box=Instance.new("TextBox",f)
+box.Size=UDim2.new(.85,0,0,32)
+box.Position=UDim2.new(.075,0,0,125)
+box.PlaceholderText="Target Level 1-2800"
+box.Text=""
+box.TextSize=13
+box.BackgroundColor3=Color3.fromRGB(15,40,45)
+box.TextColor3=Color3.new(1,1,1)
+
+box.FocusLost:Connect(function()
+ local n=tonumber(box.Text)
+ if not n or n<1 or n>2800 or n%1~=0 then
+  box.Text=""
+ end
+end)
+
+local x=Instance.new("TextButton",f)
+x.Size=UDim2.fromOffset(25,25)
+x.Position=UDim2.new(1,-28,0,3)
+x.Text="X"
+x.MouseButton1Click:Connect(function()
+ gui:Destroy()
+end)

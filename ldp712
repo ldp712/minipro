@@ -1,150 +1,296 @@
 
---================================
--- MINI PRO V2 - MOBILE EDITION
---================================
+--========================================
+--          MINI PRO V3
+--       LEVEL TRACKER EDITION
+--========================================
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
-local player = Players.LocalPlayer
+local CoreGui = game:GetService("CoreGui")
 
-local oldGui = game:GetService("CoreGui"):FindFirstChild("MiniPro")
-if oldGui then oldGui:Destroy() end
+local Player = Players.LocalPlayer
 
+-- XOA GUI CU
+pcall(function()
+    CoreGui:FindFirstChild("MiniPro"):Destroy()
+end)
+
+-- FARM DATABASE
+-- Level = level toi thieu nhan quest
+local FarmData = {
+    {1, "Starter Island", "Bandit", "Bandit Quest", 1},
+    {10, "Jungle", "Monkey", "Jungle Quest", 1},
+    {15, "Jungle", "Gorilla", "Jungle Quest", 2},
+    {30, "Pirate Village", "Pirate", "Buggy Quest", 1},
+    {40, "Pirate Village", "Brute", "Buggy Quest", 2},
+    {60, "Desert", "Desert Bandit", "Desert Quest", 1},
+    {75, "Desert", "Desert Officer", "Desert Quest", 2},
+    {90, "Frozen Village", "Snow Bandit", "Snow Quest", 1},
+    {100, "Frozen Village", "Snowman", "Snow Quest", 2},
+    {120, "Marine Fortress", "Chief Petty Officer", "Marine Quest", 1},
+    {150, "Skylands", "Sky Bandit", "Sky Quest", 1},
+    {175, "Skylands", "Dark Master", "Sky Quest", 2},
+    {190, "Prison", "Prisoner", "Prison Quest", 1},
+    {210, "Prison", "Dangerous Prisoner", "Prison Quest", 2},
+    {250, "Colosseum", "Toga Warrior", "Colosseum Quest", 1},
+    {275, "Colosseum", "Gladiator", "Colosseum Quest", 2},
+    {300, "Magma Village", "Military Soldier", "Magma Quest", 1},
+    {325, "Magma Village", "Military Spy", "Magma Quest", 2},
+    {375, "Underwater City", "Fishman Warrior", "Fishman Quest", 1},
+    {400, "Underwater City", "Fishman Commando", "Fishman Quest", 2},
+    {450, "Upper Skylands", "God's Guard", "Sky Quest 2", 1},
+    {475, "Upper Skylands", "Shanda", "Sky Quest 2", 2},
+    {525, "Upper Skylands", "Royal Squad", "Sky Quest 2", 3},
+    {550, "Upper Skylands", "Royal Soldier", "Sky Quest 2", 4},
+    {625, "Fountain City", "Galley Pirate", "Fountain Quest", 1},
+    {650, "Fountain City", "Galley Captain", "Fountain Quest", 2},
+
+    -- SEA 2
+    {700, "Kingdom of Rose", "Raider", "Area 1 Quest", 1},
+    {725, "Kingdom of Rose", "Mercenary", "Area 1 Quest", 2},
+    {775, "Kingdom of Rose", "Swan Pirate", "Area 2 Quest", 1},
+    {800, "Kingdom of Rose", "Factory Staff", "Area 2 Quest", 2},
+    {875, "Green Zone", "Marine Lieutenant", "Marine Tree Quest", 1},
+    {900, "Green Zone", "Marine Captain", "Marine Tree Quest", 2},
+    {950, "Graveyard", "Zombie", "Zombie Quest", 1},
+    {975, "Graveyard", "Vampire", "Zombie Quest", 2},
+    {1000, "Snow Mountain", "Snow Trooper", "Snow Mountain Quest", 1},
+    {1025, "Snow Mountain", "Winter Warrior", "Snow Mountain Quest", 2},
+    {1100, "Hot and Cold", "Lab Subordinate", "Frost Quest", 1},
+    {1125, "Hot and Cold", "Horned Warrior", "Frost Quest", 2},
+    {1175, "Hot and Cold", "Magma Ninja", "Magma Quest", 1},
+    {1200, "Hot and Cold", "Lava Pirate", "Magma Quest", 2},
+    {1250, "Cursed Ship", "Ship Deckhand", "Ship Quest 1", 1},
+    {1275, "Cursed Ship", "Ship Engineer", "Ship Quest 1", 2},
+    {1300, "Cursed Ship", "Ship Steward", "Ship Quest 2", 1},
+    {1325, "Cursed Ship", "Ship Officer", "Ship Quest 2", 2},
+    {1350, "Ice Castle", "Arctic Warrior", "Ice Side Quest", 1},
+    {1375, "Ice Castle", "Snow Lurker", "Ice Side Quest", 2},
+    {1425, "Forgotten Island", "Sea Soldier", "Forgotten Quest", 1},
+    {1450, "Forgotten Island", "Water Fighter", "Forgotten Quest", 2},
+
+    -- SEA 3
+    {1500, "Port Town", "Pirate Millionaire", "Pirate Port Quest", 1},
+    {1525, "Port Town", "Pistol Billionaire", "Pirate Port Quest", 2},
+    {1575, "Hydra Island", "Dragon Crew Warrior", "Dragon Crew Quest", 1},
+    {1600, "Hydra Island", "Dragon Crew Archer", "Dragon Crew Quest", 2},
+    {1625, "Hydra Island", "Hydra Enforcer", "Hydra Quest", 1},
+    {1650, "Hydra Island", "Venomous Assailant", "Hydra Quest", 2},
+    {1700, "Great Tree", "Marine Commodore", "Great Tree Quest", 1},
+    {1725, "Great Tree", "Marine Rear Admiral", "Great Tree Quest", 2},
+    {1775, "Floating Turtle", "Fishman Raider", "Deep Forest Quest", 1},
+    {1800, "Floating Turtle", "Fishman Captain", "Deep Forest Quest", 2},
+    {1825, "Floating Turtle", "Forest Pirate", "Deep Forest Quest", 3},
+    {1850, "Floating Turtle", "Mythological Pirate", "Deep Forest Quest", 4},
+    {1900, "Floating Turtle", "Jungle Pirate", "Deep Forest Quest 2", 1},
+    {1925, "Floating Turtle", "Musketeer Pirate", "Deep Forest Quest 2", 2},
+    {1975, "Haunted Castle", "Reborn Skeleton", "Haunted Quest", 1},
+    {2000, "Haunted Castle", "Living Zombie", "Haunted Quest", 2},
+    {2025, "Haunted Castle", "Demonic Soul", "Haunted Quest", 3},
+    {2050, "Haunted Castle", "Possessed Mummy", "Haunted Quest", 4},
+    {2075, "Sea of Treats", "Peanut Scout", "Peanut Quest", 1},
+    {2100, "Sea of Treats", "Peanut President", "Peanut Quest", 2},
+    {2125, "Sea of Treats", "Ice Cream Chef", "Ice Cream Quest", 1},
+    {2150, "Sea of Treats", "Ice Cream Commander", "Ice Cream Quest", 2},
+    {2200, "Sea of Treats", "Cookie Crafter", "Cake Quest", 1},
+    {2225, "Sea of Treats", "Cake Guard", "Cake Quest", 2},
+    {2250, "Sea of Treats", "Baking Staff", "Cake Quest", 3},
+    {2275, "Sea of Treats", "Head Baker", "Cake Quest", 4},
+    {2300, "Sea of Treats", "Cocoa Warrior", "Choc Quest", 1},
+    {2325, "Sea of Treats", "Chocolate Bar Battler", "Choc Quest", 2},
+    {2350, "Sea of Treats", "Sweet Thief", "Choc Quest", 3},
+    {2375, "Sea of Treats", "Candy Rebel", "Choc Quest", 4},
+    {2400, "Sea of Treats", "Candy Pirate", "Candy Quest", 1},
+    {2425, "Sea of Treats", "Snow Demon", "Candy Quest", 2},
+    {2450, "Tiki Outpost", "Isle Outlaw", "Tiki Quest 1", 1},
+    {2475, "Tiki Outpost", "Island Boy", "Tiki Quest 1", 2},
+    {2500, "Tiki Outpost", "Sun-kissed Warrior", "Tiki Quest 2", 1},
+    {2525, "Tiki Outpost", "Isle Champion", "Tiki Quest 2", 2},
+    {2550, "Tiki Outpost", "Serpent Hunter", "Tiki Quest 3", 1},
+    {2575, "Tiki Outpost", "Skull Slayer", "Tiki Quest 3", 2},
+}
+
+-- TIM MUC TIEU THEO LEVEL
+local function GetFarmTarget(level)
+    local result = nil
+
+    for _, data in ipairs(FarmData) do
+        if level >= data[1] then
+            result = data
+        else
+            break
+        end
+    end
+
+    return result
+end
+
+-- GUI
 local gui = Instance.new("ScreenGui")
 gui.Name = "MiniPro"
 gui.ResetOnSpawn = false
-gui.Parent = game:GetService("CoreGui")
+gui.Parent = CoreGui
 
 local main = Instance.new("Frame", gui)
-main.Size = UDim2.new(0, 290, 0, 370)
-main.Position = UDim2.new(0.5, -145, 0.5, -185)
-main.BackgroundColor3 = Color3.fromRGB(12,12,16)
+main.Size = UDim2.fromOffset(300, 390)
+main.Position = UDim2.new(0.5, -150, 0.5, -195)
+main.BackgroundColor3 = Color3.fromRGB(13, 16, 21)
 main.BorderSizePixel = 0
+main.Active = true
+main.Draggable = true
 
-Instance.new("UICorner",main).CornerRadius = UDim.new(0,12)
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 12)
 
-local stroke = Instance.new("UIStroke",main)
-stroke.Color = Color3.fromRGB(0,255,150)
-stroke.Thickness = 1.5
+local outline = Instance.new("UIStroke", main)
+outline.Color = Color3.fromRGB(0, 255, 150)
+outline.Thickness = 1.5
 
-local title = Instance.new("TextLabel",main)
-title.Size = UDim2.new(1,0,0,45)
-title.BackgroundColor3 = Color3.fromRGB(20,20,27)
-title.Text = "MINI PRO V2"
-title.TextColor3 = Color3.fromRGB(0,255,150)
-title.Font = Enum.Font.GothamBold
-title.TextSize = 19
-Instance.new("UICorner",title).CornerRadius = UDim.new(0,10)
-
--- DRAG MOBILE
-local dragging = false
-local dragStart, startPos
-
-title.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = main.Position
-    end
-end)
-
-UIS.InputChanged:Connect(function(input)
-    if dragging and (
-        input.UserInputType == Enum.UserInputType.MouseMovement
-        or input.UserInputType == Enum.UserInputType.Touch
-    ) then
-        local delta = input.Position - dragStart
-        main.Position = UDim2.new(
-            startPos.X.Scale,
-            startPos.X.Offset + delta.X,
-            startPos.Y.Scale,
-            startPos.Y.Offset + delta.Y
-        )
-    end
-end)
-
-UIS.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-    or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = false
-    end
-end)
-
-local function label(text,y)
-    local l = Instance.new("TextLabel",main)
-    l.Position = UDim2.new(0,12,0,y)
-    l.Size = UDim2.new(1,-24,0,25)
+local function MakeLabel(text, y, size)
+    local l = Instance.new("TextLabel", main)
+    l.Position = UDim2.fromOffset(12, y)
+    l.Size = UDim2.new(1, -24, 0, 25)
     l.BackgroundTransparency = 1
     l.Text = text
-    l.TextColor3 = Color3.fromRGB(0,255,150)
+    l.TextColor3 = Color3.fromRGB(0, 255, 150)
     l.Font = Enum.Font.GothamBold
-    l.TextSize = 13
+    l.TextSize = size or 12
     l.TextXAlignment = Enum.TextXAlignment.Left
     return l
 end
 
-local function button(text,y)
-    local b = Instance.new("TextButton",main)
-    b.Position = UDim2.new(0,12,0,y)
-    b.Size = UDim2.new(1,-24,0,36)
-    b.BackgroundColor3 = Color3.fromRGB(25,35,40)
-    b.Text = text.." : OFF"
-    b.TextColor3 = Color3.new(1,1,1)
+local function MakeButton(text, y)
+    local b = Instance.new("TextButton", main)
+    b.Position = UDim2.fromOffset(12, y)
+    b.Size = UDim2.new(1, -24, 0, 34)
+    b.BackgroundColor3 = Color3.fromRGB(25, 38, 40)
+    b.Text = text .. " : OFF"
+    b.TextColor3 = Color3.new(1, 1, 1)
     b.Font = Enum.Font.GothamBold
-    b.TextSize = 13
-    Instance.new("UICorner",b).CornerRadius = UDim.new(0,7)
-
-    local enabled = false
-
-    b.MouseButton1Click:Connect(function()
-        enabled = not enabled
-        b.Text = text.." : "..(enabled and "ON" or "OFF")
-        b.BackgroundColor3 = enabled
-            and Color3.fromRGB(0,110,75)
-            or Color3.fromRGB(25,35,40)
-    end)
-
+    b.TextSize = 12
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
     return b
 end
 
-label("FARM SETTINGS",53)
+MakeLabel("MINI PRO V3", 10, 20)
+MakeLabel("LEVEL TRACKER / AUTO TARGET", 37, 10)
 
-local farm = button("AUTO FARM LEVEL",82)
-local quest = button("AUTO QUEST",124)
-local stack = button("AUTO MOB STACK",166)
-local travel = button("AUTO TRAVEL",208)
+local farmButton = MakeButton("AUTO FARM TRACKER", 68)
+local questButton = MakeButton("AUTO QUEST TRACKER", 108)
 
-label("TARGET LEVEL (1 - 2800)",250)
+local targetLabel = MakeLabel("TARGET LEVEL (1 - 2800)", 150)
 
-local input = Instance.new("TextBox",main)
-input.Position = UDim2.new(0,12,0,278)
-input.Size = UDim2.new(1,-24,0,35)
-input.BackgroundColor3 = Color3.fromRGB(25,35,40)
-input.TextColor3 = Color3.new(1,1,1)
-input.PlaceholderText = "Nhập level muốn dừng"
-input.PlaceholderColor3 = Color3.fromRGB(150,150,150)
-input.Text = "2800"
-input.Font = Enum.Font.Gotham
-input.TextSize = 14
-input.ClearTextOnFocus = false
-Instance.new("UICorner",input).CornerRadius = UDim.new(0,7)
+local targetBox = Instance.new("TextBox", main)
+targetBox.Position = UDim2.fromOffset(12, 177)
+targetBox.Size = UDim2.new(1, -24, 0, 32)
+targetBox.BackgroundColor3 = Color3.fromRGB(28, 35, 42)
+targetBox.TextColor3 = Color3.new(1, 1, 1)
+targetBox.PlaceholderText = "Nhap level muon dung"
+targetBox.Text = "2800"
+targetBox.ClearTextOnFocus = false
+targetBox.Font = Enum.Font.Gotham
+targetBox.TextSize = 13
+Instance.new("UICorner", targetBox).CornerRadius = UDim.new(0, 6)
 
-local status = label("STATUS: UI READY",321)
-status.TextColor3 = Color3.fromRGB(0,255,150)
+local levelLabel = MakeLabel("LEVEL: Loading...", 220)
+local seaLabel = MakeLabel("SEA: -", 245)
+local islandLabel = MakeLabel("ISLAND: -", 270)
+local enemyLabel = MakeLabel("ENEMY: -", 295)
+local questInfo = MakeLabel("QUEST: -", 320)
+local statusLabel = MakeLabel("STATUS: READY", 350)
 
-local close = Instance.new("TextButton",main)
-close.Position = UDim2.new(1,-35,0,5)
-close.Size = UDim2.new(0,30,0,30)
-close.BackgroundColor3 = Color3.fromRGB(150,35,35)
+local function ToggleButton(button, name)
+    local enabled = false
+
+    button.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        button.Text = name .. (enabled and " : ON" or " : OFF")
+        button.BackgroundColor3 = enabled
+            and Color3.fromRGB(0, 105, 72)
+            or Color3.fromRGB(25, 38, 40)
+
+        return enabled
+    end)
+
+    return function()
+        return enabled
+    end
+end
+
+local farmEnabled = ToggleButton(farmButton, "AUTO FARM TRACKER")
+local questEnabled = ToggleButton(questButton, "AUTO QUEST TRACKER")
+
+local function GetLevel()
+    local data = Player:FindFirstChild("Data")
+    local level = data and data:FindFirstChild("Level")
+
+    if level and level:IsA("IntValue") then
+        return level.Value
+    end
+
+    return nil
+end
+
+-- CAP NHAT THONG TIN
+task.spawn(function()
+    while gui.Parent do
+        local level = GetLevel()
+
+        if level then
+            levelLabel.Text = "LEVEL: " .. level
+
+            local targetLevel = tonumber(targetBox.Text)
+            if not targetLevel then
+                targetLevel = 2800
+            end
+
+            targetLevel = math.clamp(
+                math.floor(targetLevel), 1, 2800
+            )
+
+            if level >= targetLevel then
+                statusLabel.Text = "STATUS: TARGET REACHED"
+            else
+                local data = GetFarmTarget(level)
+
+                if data then
+                    local sea = level < 700 and 1
+                        or level < 1500 and 2 or 3
+
+                    seaLabel.Text = "SEA: " .. sea
+                    islandLabel.Text = "ISLAND: " .. data[2]
+                    enemyLabel.Text = "ENEMY: " .. data[3]
+                    questInfo.Text = "QUEST: " .. data[4]
+                    
+                    if farmEnabled() then
+                        statusLabel.Text = "STATUS: TARGET SELECTED"
+                    else
+                        statusLabel.Text = "STATUS: TRACKING"
+                    end
+                else
+                    statusLabel.Text = "STATUS: NO TARGET DATA"
+                end
+            end
+        else
+            levelLabel.Text = "LEVEL: NOT FOUND"
+            statusLabel.Text = "STATUS: WAITING FOR DATA"
+        end
+
+        task.wait(2)
+    end
+end)
+
+local close = Instance.new("TextButton", main)
+close.Position = UDim2.new(1, -32, 0, 7)
+close.Size = UDim2.fromOffset(25, 25)
 close.Text = "X"
-close.TextColor3 = Color3.new(1,1,1)
+close.BackgroundColor3 = Color3.fromRGB(150, 35, 35)
+close.TextColor3 = Color3.new(1, 1, 1)
 close.Font = Enum.Font.GothamBold
-close.TextSize = 15
-Instance.new("UICorner",close).CornerRadius = UDim.new(0,7)
+close.TextSize = 13
+Instance.new("UICorner", close).CornerRadius = UDim.new(0, 6)
 
 close.MouseButton1Click:Connect(function()
     gui:Destroy()
 end)
 
-print("MINI PRO V2 LOADED")
+print("MINI PRO V3 LOADED")
